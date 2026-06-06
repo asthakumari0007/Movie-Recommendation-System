@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieRecs - Find your next favorite movie</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        window.IS_LOGGED_IN = {{ 'true' if user.is_authenticated else 'false' }};
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-clapperboard"></i>
+                <h2>MovieRecs</h2>
+            </div>
+            <nav class="main-nav">
+                <a href="#" class="nav-item active" id="navHome"><i class="fa-solid fa-house"></i> Home</a>
+                <a href="#" class="nav-item" id="navPopular"><i class="fa-solid fa-fire"></i> Popular Movies</a>
+                <a href="#" class="nav-item" id="navWatchlist"><i class="fa-regular fa-bookmark"></i> Watchlist</a>
+                <a href="#" class="nav-item" id="navAbout"><i class="fa-solid fa-circle-info"></i> About</a>
+                
+                <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 20px;">
+2
+<truncated 31493 bytes>
+  })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.profile_pic) {
+                    var url = data.profile_pic + '?t=' + Date.now();
+                    if (_navProfilePic) _navProfilePic.src = url;
+                    if (_dropdownProfilePic) _dropdownProfilePic.src = url;
+                    showUploadToast('fa-solid fa-check-circle', 'Profile photo updated! ✅', '#22c55e');
+                } else {
+                    showUploadToast('fa-solid fa-circle-xmark', data.error || 'Upload failed', '#ef4444');
+                }
+            })
+            .catch(function() {
+                showUploadToast('fa-solid fa-circle-xmark', 'Upload failed. Try again.', '#ef4444');
+            })
+            .finally(function() {
+                _avatarWrapper.classList.remove('open');
+                _profilePicInput.value = '';
+            });
+        });
+    }
+
+    // Dropdown logout
+    var _dropdownLogout = document.getElementById('dropdownLogout');
+    if (_dropdownLogout) {
+        _dropdownLogout.addEventListener('click', function(e) {
+            e.preventDefault();
+            fetch('/logout', { method: 'POST' })
+                .then(function() { location.reload(); });
+        });
+    }
+
+    // Dropdown login
+    var _dropdownLogin = document.getElementById('dropdownLogin');
+    if (_dropdownLogin) {
+        _dropdownLogin.addEventListener('click', function(e) {
+            e.preventDefault();
+            _avatarWrapper.classList.remove('open');
+            var authModal = document.getElementById('authModal');
+            if (authModal) authModal.classList.add('active');
+        });
+    }
+    })(); // end IIFE
+    </script>
+</body>
+</html>

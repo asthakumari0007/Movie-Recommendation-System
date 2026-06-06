@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieRecs - Find your next favorite movie</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8.0">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        window.IS_LOGGED_IN = {{ 'true' if user.is_authenticated else 'false' }};
+        window.CURRENT_USER  = {{ user.username | tojson | safe if user.is_authenticated else '"Guest"' }};
+        window.MOVIE_LIST    = {{ movies | tojson | safe }};
+    </script>
+</head>
+<body>
+    <!-- Cinematic Background & Poster Overlay -->
+    <div class="cinematic-bg" id="cinematicBg">
+        <div class="poster-overlay"></div>
+    </div>
+    <!-- Floating Social Sidebar -->
+    <div class="floating-social-sidebar">
+        <a href="https://github.com/asthakumari" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
+        <a href="https://linkedin.com/in/asthakumari" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+        <a href="https://instagram.com/asthakumari" target="_blank" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="https://asthakumari.github.io" target="_blank" title="Portfolio"><i class="fa-solid fa-globe"></i></a>
+    </div>
+
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-clapperboard logo-icon"></i>
+                <span>MovieRecs</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active"><i class="fa-solid fa-house"></i> Home</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-fire"></i> Popular Movies</a>
+                <a href="#" class="nav-item"><i class="fa-regular fa-bookmark"></i> Watchlist</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-circle-info"></i> About</a>
+            </nav>
+
+            <div class="sidebar-user">
+                <p class="greeting">Hello, <strong>{{ user.username if user.is_authenticated else 'Guest!' }}</strong></p>
+                {% if user.is_authenticated %}
+                    <a href="#" class="logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                {% else %}
+                    <a href="#" id="loginBtn" class="logout-link" style="color: var(--accent-purple);"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+                {% endif %}
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Mood Based Search</h3>
+                <div class="mood-filters">
+                    <button class="mood-btn" data-mood="Happy">😊 Happy</button>
+                    <button class="mood-btn" data-mood="Romantic">😍 Romantic</button>
+                    <button class="mood-btn" data-mood="Thriller">😨 Thriller</button>
+                    <button class="mood-btn" data-mood="Action">🔥 Action</button>
+                    <button class="mood-btn" data-mood="Horror">👻 Horror</button>
+                    <button class="mood-btn" data-mood="Sad">😢 Sad</button>
+                    <button class="mood-btn" data-mood="Chill">🌙 Chill</button>
+                    <button class="mood-btn" data-mood="Sci-Fi">🚀 Sci-Fi</button>
+                    <button class="mood-btn" data-mood="Anime">🌸 Anime</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Top Header -->
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="hamburger-btn" id="hamburgerBtn"><i class="fa-solid fa-bars"></i></button>
+                    <div class="top-search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="topMovieSearch" placeholder="Search for movies, genres, actors...">
+                        <span class="shortcut-key">Ctrl K</span>
+                    </div>
+                </div>
+                
+                <div class="header-right">
+                    <div class="bell-container">
+                        <button class="bell-btn" id="bellBtn">
+                            <i class="fa-regular fa-bell"></i>
+                            <span class="badge" id="bellBadge">3</span>
+                        </button>
+                        <!-- Notification Dropdown -->
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <h4>Notifications</h4>
+                            <div class="notif-item">
+                                <i class="fa-solid fa-fire text-accent-pink"></i>
+                                <div>
+                                    <p>New Trending Movie Added</p>
+                                    <span>Just now</span>
+                                </div>
+                            </div>
+                            <div class="notif-item">
+                                <i class="fa-solid fa-clapperboard text-accent-purple"></i>
+                                <div>
+                                    <p>Interstellar is now streaming</p>
+                                    <span>2 hours ago</span>
+                                </div>
+                            </div>
+                            <div class="notif-item">
+                                <i class="fa-solid fa-bookmark" style="color: #10b981;"></i>
+                                <div>
+                                    <p>Watchlist Successfully Updated</p>
+                                    <span>Yesterday</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="profile-container">
+                        <div class="profile-pic" id="profileBtn">
+                            <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) if user.is_authenticated and user.profile_pic else 'https://ui-avatars.com/api/?name=' + (user.username if user.is_authenticated else 'Guest') + '&background=9d4edd&color=fff' }}" id="headerProfilePic" alt="Profile">
+                        </div>
+                        <!-- Profile Dropdown -->
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <div class="profile-header">
+                                <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) if user.is_authenticated and user.profile_pic else 'https://ui-avatars.com/api/?name=' + (user.username if user.is_authenticated else 'Guest') + '&background=9d4edd&color=fff' }}" id="dropdownProfilePic" alt="Profile">
+                                <div>
+                                    <p class="profile-name" id="dropdownUsername">{{ user.username if user.is_authenticated else 'Guest' }}</p>
+                                    <p class="profile-email">Premium Member</p>
+                                </div>
+                            </div>
+                            <hr>
+                            <label for="profileUploadInput" class="dropdown-item">
+                                <i class="fa-solid fa-camera"></i> Change Photo
+                            </label>
+                            <input type="file" id="profileUploadInput" accept="image/*" style="display: none;">
+                            
+                            <a href="#" class="dropdown-item"><i class="fa-solid fa-user"></i> My Profile</a>
+                            <a href="#" class="dropdown-item"><i class="fa-solid fa-gear"></i> Settings</a>
+                            <hr>
+                            {% if user.is_authenticated %}
+                                <a href="#" id="logoutBtn" class="dropdown-item text-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                            {% else %}
+                                <a href="#" id="loginDropdownBtn" class="dropdown-item"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-body">
+                
+                <!-- Hero Section -->
+                <section class="hero-section">
+                    <div class="hero-left">
+                        <h1>Find your next<br><span class="gradient-text">favorite movie</span> ✨</h1>
+                        <p>Get personalized movie recommendations<br>based on content similarity and your mood.</p>
+                        <div class="hero-buttons">
+                            <button id="surpriseMeBtn" class="btn-primary" onclick="document.querySelector('.search-section').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-wand-magic-sparkles"></i> Recommend For Me</button>
+                            <button class="btn-secondary" onclick="window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})"><i class="fa-regular fa-compass"></i> Explore Genres</button>
+                        </div>
+                    </div>
+                    <div class="hero-right">
+                        <div class="hero-carousel-container">
+                            <!-- Slide 1: Dune -->
+                            <div class="featured-card slide active" style="background-image: linear-gradient(to right, rgba(20,15,35,0.95) 0%, rgba(20,15,35,0.7) 40%, transparent 100%), url('{{ url_for('static', filename='dune_bg.jpg') }}');">
+                                <div class="featured-content">
+                                    <span class="tag-popular">Popular Now</span>
+                                    <h2>Dune: Part Two</h2>
+                                    <div class="featured-meta">
+                                        <span class="rating"><i class="fa-solid fa-star" style="color: gold;"></i> 8.6/10</span>
+                                        <span>2024</span>
+                                        <span class="pg-rating">PG-13</span>
+                                        <span>2h 46m</span>
+                                    </div>
+                                    <p class="synopsis">Paul Atreides unites with Chani and the Fremen while on a warpath of revenge against the conspirators who destroyed his family.</p>
+                                    <div class="featured-actions">
+                                        <button class="btn-watch heroWatchTrailerBtn" data-trailer="https://www.youtube.com/watch?v=n9xhJrPXop4"><i class="fa-solid fa-play"></i> Watch Trailer</button>
+                                        <button class="btn-add heroAddWatchlistBtn" data-title="Dune Part Two"><i class="fa-solid fa-plus"></i> Add to Watchlist</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Slide 2: Interstellar -->
+                            <div class="featured-card slide" style="background-image: linear-gradient(to right, rgba(20,15,35,0.95) 0%, rgba(20,15,35,0.7) 40%, transparent 100%), url('{{ url_for('static', filename='interstellar_bg.jpg') }}');">
+                                <div class="featured-content">
+                                    <span class="tag-popular">Trending Masterpiece</span>
+                                    <h2>Interstellar</h2>
+                                    <div class="featured-meta">
+                                        <span class="rating"><i class="fa-solid fa-star" style="color: gold;"></i> 8.6/10</span>
+                                        <span>2014</span>
+                                        <span class="pg-rating">PG-13</span>
+                                        <span>2h 49m</span>
+                                    </div>
+                                    <p class="synopsis">A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.</p>
+                                    <div class="featured-actions">
+                                        <button class="btn-watch heroWatchTrailerBtn" data-trailer="https://www.youtube.com/watch?v=zSWdZVtXT7E"><i class="fa-solid fa-play"></i> Watch Trailer</button>
+                                        <button class="btn-add heroAddWatchlistBtn" data-title="Interstellar"><i class="fa-solid fa-plus"></i> Add to Watchlist</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Slide 3: The Matrix -->
+                            <div class="featured-card slide" style="background-image: linear-gradient(to right, rgba(20,15,35,0.95) 0%, rgba(20,15,35,0.7) 40%, transparent 100%), url('https://image.tmdb.org/t/p/original/lMnoYqPIAVL0YaLP5YjRy7iwaYv.jpg');">
+                                <div class="featured-content">
+                                    <span class="tag-popular">Sci-Fi Classic</span>
+                                    <h2>The Matrix</h2>
+                                    <div class="featured-meta">
+                                        <span class="rating"><i class="fa-solid fa-star" style="color: gold;"></i> 8.7/10</span>
+                                        <span>1999</span>
+                                        <span class="pg-rating">R</span>
+                                        <span>2h 16m</span>
+                                    </div>
+                                    <p class="synopsis">A computer hacker learns from mysterious rebels about the true nature of his reality and his role in the war against its controllers.</p>
+                                    <div class="featured-actions">
+                                        <button class="btn-watch heroWatchTrailerBtn" data-trailer="https://www.youtube.com/watch?v=m8e-FF8MsqU"><i class="fa-solid fa-play"></i> Watch Trailer</button>
+                                        <button class="btn-add heroAddWatchlistBtn" data-title="The Matrix"><i class="fa-solid fa-plus"></i> Add to Watchlist</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Carousel Controls -->
+                            <div class="carousel-dots">
+                                <span class="dot active" data-slide="0"></span>
+                                <span class="dot" data-slide="1"></span>
+                                <span class="dot" data-slide="2"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                </section>
+
+
+
+                <!-- Search Input Section -->
+                <section class="search-section">
+                    <h3>Search for a movie you like</h3>
+                    <div class="main-search-bar">
+                        <div class="input-container">
+                            <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                            <input type="text" id="movieSearch" placeholder="Type a movie name (e.g. Avatar)" autocomplete="off">
+                            <button id="voiceSearchBtn" class="mic-btn"><i class="fa-solid fa-microphone"></i></button>
+                        </div>
+                        <button id="recommendBtn" class="btn-primary btn-recommend">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Recommend
+                        </button>
+                    </div>
+                    <p class="search-tip">💡 Tip: Search for any movie you enjoy, we'll find similar ones for you!</p>
+                    
+                    <!-- Filters -->
+                    <div class="filters-row">
+                        <div class="filter-group">
+                            <label><i class="fa-solid fa-masks-theater"></i> Genre</label>
+                            <select id="filterGenre">
+                                <option value="all">All Genres</option>
+                                <option value="action">Action</option>
+                                <option value="comedy">Comedy</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fa-regular fa-calendar"></i> Year</label>
+                            <select id="filterYear">
+                                <option value="all">All Years</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fa-solid fa-star"></i> Rating</label>
+                            <select id="filterRating">
+                                <option value="all">Any Rating</option>
+                                <option value="8.0">8.0+</option>
+                                <option value="7.0">7.0+</option>
+                            </select>
+                        </div>
+                        <button class="btn-filter" id="applyFiltersBtn"><i class="fa-solid fa-filter"></i> Apply Filters</button>
+                    </div>
+                </section>
+
+                <!-- Trending Movies With Trailer Links -->
+                <section class="trending-trailers">
+                    <div class="section-header">
+                        <h2 class="section-title"><i class="fa-solid fa-video" style="color: var(--accent-pink);"></i> Trending Movies With Trailer Links</h2>
+                    </div>
+                    <div class="trailers-container">
+                        <div class="trailers-row">
+                            <!-- Inception -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Inception">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=YoHD9XEInc0', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🧠 Inception</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 6.0</p>
+                                </div>
+                            </div>
+                            <!-- Blade Runner 2049 -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BNzA1Njg4NzYxOV5BMl5BanBnXkFtZTgwODk5NjU3MzI@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Blade Runner 2049">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=gCcx85zbxz4', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🌌 Blade Runner 2049</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 5.0</p>
+                                </div>
+                            </div>
+                            <!-- Avengers: Endgame -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BMTc5MDE2ODcwNV5BMl5BanBnXkFtZTgwMzI2NzQ2NzM@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Avengers: Endgame">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=TcMBFSGVi1c', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🚀 Avengers: Endgame</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 5.0</p>
+                                </div>
+                            </div>
+                            <!-- Joker -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BNzY3OWQ5NDktNWQ2OC00ZjdlLThkMmItMDhhNDk3NTFiZGU4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Joker">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=zAGVQLHvwOY', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🃏 Joker</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 5.0</p>
+                                </div>
+                            </div>
+                            <!-- Oppenheimer -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BN2JkMDc5MGQtZjg3YS00NmFiLWIyZmQtZTJmNTM5MjVmYTQ4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg" alt="Oppenheimer">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=uYPbbksJxIg', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">⚡ Oppenheimer</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 6.0</p>
+                                </div>
+                            </div>
+                            <!-- Terminator 2: Judgment Day -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BNGMyMGNkMDUtMjc2Ni00NWFlLTgyODEtZTY2MzBiZTg0OWZiXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg" alt="Terminator 2: Judgment Day">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=CRRlbK5w8AE', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🤖 Terminator 2: Judgment Day</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 5.0</p>
+                                </div>
+                            </div>
+                            <!-- Gravity -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BNjE5MzYwMzYxMF5BMl5BanBnXkFtZTcwOTk4MTk0OQ@@._V1_SX300.jpg" alt="Gravity">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=OiTiKOy59o4', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🛰 Gravity</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 5.0</p>
+                                </div>
+                            </div>
+                            <!-- Ford v Ferrari -->
+                            <div class="trailer-card">
+                                <div class="live-badge">🔥 Live Trending</div>
+                                <img src="https://m.media-amazon.com/images/M/MV5BOTBjNTEyNjYtYjdkNi00YzE5LTljYzUtZjVlYmYwZmJmZWYxXkEyXkFqcGc@._V1_SX300.jpg" alt="Ford v Ferrari">
+                                <div class="trailer-overlay-play">
+                                    <a href="#" onclick="playTrailer('https://www.youtube.com/watch?v=zyYgDtY2AMY', event)"><i class="fa-solid fa-play"></i></a>
+                                </div>
+                                <div class="trailer-info">
+                                    <h3 style="font-size: 1rem; margin-bottom: 5px;">🏎 Ford v Ferrari</h3>
+                                    <p class="trailer-rating"><i class="fa-solid fa-star" style="color: gold;"></i> 6.0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <h2 class="section-title" id="mainSectionTitle" style="display:none; font-size: 20px; margin-bottom: 20px;"></h2>
+                <div id="loadingIndicator" style="display: none; text-align: center; padding: 50px; color: var(--accent-purple);">
+                    <i class="fa-solid fa-spinner fa-spin fa-3x"></i>
+                    <p style="margin-top: 15px;">Loading movies...</p>
+                </div>
+                <div class="movie-grid" id="moviesGrid">
+                    <!-- Dynamic movie cards -->
+                </div>
+
+                <!-- About MovieRecs Section -->
+                <section class="about-section" id="aboutSection">
+                    <div class="about-bg-poster"></div>
+                    <div class="floating-icon icon-1">🎬</div>
+                    <div class="floating-icon icon-2">🍿</div>
+                    <div class="floating-icon icon-3">⭐</div>
+                    <div class="floating-icon icon-4">🎥</div>
+                    
+                    <div class="about-content-wrapper">
+                        <div class="about-header text-center">
+                            <div class="code-icon" style="margin-bottom:15px; font-size:2rem; color:#f107a3;"><i class="fa-solid fa-code"></i></div>
+                            <h2 style="font-size: 2.5rem; font-weight:800; margin-bottom:10px;">About MovieRecs</h2>
+                            <div class="typing-text" id="typingText"></div>
+                        </div>
+                        
+                        <div class="animated-divider"></div>
+                        
+                        <div class="about-content" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:30px; margin-top:20px;">
+                            <!-- Left: About Text & Tech -->
+                            <div class="about-left">
+                                <div class="glass-card tilt-card" style="height: 100%;">
+                                    <h3 style="margin-bottom: 15px; color:#c026d3;"><i class="fa-solid fa-wand-magic-sparkles"></i> Netflix Style Experience</h3>
+                                    
+                                    <!-- Features List -->
+                                    <div class="features-list" style="margin-bottom: 25px;">
+                                        <div class="feature-item"><i class="fa-solid fa-check" style="color: #10b981;"></i> AI Recommendations</div>
+                                        <div class="feature-item"><i class="fa-solid fa-check" style="color: #10b981;"></i> Smart Search</div>
+                                        <div class="feature-item"><i class="fa-solid fa-check" style="color: #10b981;"></i> Mood Detection</div>
+                                        <div class="feature-item"><i class="fa-solid fa-check" style="color: #10b981;"></i> Trailer Preview</div>
+                                        <div class="feature-item"><i class="fa-solid fa-check" style="color: #10b981;"></i> Watchlist System</div>
+                                    </div>
+
+                                    <!-- AI Workflow -->
+                                    <h4 style="margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px; color: #ff00cc;">AI Workflow</h4>
+                                    <div class="workflow-diagram" style="display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 25px; color: #a1a1aa; font-family: monospace; font-size: 14px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; border: 1px dashed rgba(192, 38, 211, 0.3);">
+                                        <div class="workflow-step glow-text">User Search</div>
+                                        <div><i class="fa-solid fa-arrow-down" style="color: #c026d3;"></i></div>
+                                        <div class="workflow-step glow-text">AI Analysis</div>
+                                        <div><i class="fa-solid fa-arrow-down" style="color: #c026d3;"></i></div>
+                                        <div class="workflow-step glow-text">Movie Matching</div>
+                                        <div><i class="fa-solid fa-arrow-down" style="color: #c026d3;"></i></div>
+                                        <div class="workflow-step glow-text" style="color: #ff00cc; font-weight: bold;">Recommendations</div>
+                                    </div>
+                                    
+                                    <!-- Tech Stack -->
+                                    <h4 style="margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">Tech Stack</h4>
+                                    <div class="tech-pills" style="margin-bottom: 25px;">
+                                        <div class="tech-pill">🐍 Python</div>
+                                        <div class="tech-pill">⚛ React Style UI</div>
+                                        <div class="tech-pill">🌶 Flask</div>
+                                        <div class="tech-pill">🎬 TMDB API</div>
+                                    </div>
+
+                                    <!-- Skills Progress -->
+                                    <h4 style="margin-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px; color: #ff00cc;">Skills Progress</h4>
+                                    <div class="skills-container">
+                                        <div class="skill-bar">
+                                            <div class="skill-info"><span>Python</span> <span class="counter" data-target="95">0</span>%</div>
+                                            <div class="progress-bg"><div class="progress-fill" style="width: 95%;"></div></div>
+                                        </div>
+                                        <div class="skill-bar">
+                                            <div class="skill-info"><span>React</span> <span class="counter" data-target="90">0</span>%</div>
+                                            <div class="progress-bg"><div class="progress-fill" style="width: 90%; background: #00d8ff;"></div></div>
+                                        </div>
+                                        <div class="skill-bar">
+                                            <div class="skill-info"><span>ML</span> <span class="counter" data-target="85">0</span>%</div>
+                                            <div class="progress-bg"><div class="progress-fill" style="width: 85%; background: #ff00cc;"></div></div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            
+                            <!-- Right: Profile & Stats -->
+                            <div class="about-right">
+                                <div class="glass-card text-center" style="position: relative;">
+                                    <img src="{{ url_for('static', filename='profile.png') }}" onerror="this.src='https://ui-avatars.com/api/?name=Astha+Kumari&background=c026d3&color=fff'" alt="Astha Kumari" class="dev-profile-pic">
+                                    <h3 style="margin-bottom:5px;">Astha Kumari</h3>
+                                    <p style="color:#a1a1aa; font-size:14px; margin-bottom:15px;">Full Stack Developer | ML Enthusiast</p>
+                                    
+                                    <div class="social-icons" style="display:flex; justify-content:center; gap:15px; margin-bottom: 20px;">
+                                        <div title="Visit GitHub">
+                                            <a href="https://github.com/asthakumari" target="_blank" rel="noopener noreferrer" class="social-icon">
+                                                <i class="fa-brands fa-github"></i>
+                                            </a>
+                                        </div>
+                                        <div title="Connect on LinkedIn">
+                                            <a href="https://linkedin.com/in/asthakumari" target="_blank" rel="noopener noreferrer" class="social-icon">
+                                                <i class="fa-brands fa-linkedin"></i>
+                                            </a>
+                                        </div>
+                                        <div title="Open Portfolio">
+                                            <a href="https://asthakumari.github.io" target="_blank" rel="noopener noreferrer" class="social-icon">
+                                                <i class="fa-solid fa-globe"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    
+                                    <div style="margin-bottom: 25px;">
+                                        <a href="/static/resume.pdf" download class="btn-resume">
+                                            <i class="fa-solid fa-file-pdf"></i> Download Resume
+                                        </a>
+                                    </div>
+
+                                    <div class="github-stats">
+                                        <div><strong style="color: #ff00cc; font-size: 1.2rem;">25</strong><br><span style="font-size: 12px; color: #a1a1aa;">Repositories</span></div>
+                                        <div><strong style="color: #ff00cc; font-size: 1.2rem;">100+</strong><br><span style="font-size: 12px; color: #a1a1aa;">Followers</span></div>
+                                    </div>
+                                    
+                                    <div class="stats-grid">
+                                        <div class="stat-box">
+                                            <h4>10K+</h4>
+                                            <p>Movies</p>
+                                        </div>
+                                        <div class="stat-box">
+                                            <h4>500+</h4>
+                                            <p>Genres</p>
+                                        </div>
+                                        <div class="stat-box">
+                                            <h4><i class="fa-solid fa-robot"></i></h4>
+                                            <p>AI Powered</p>
+                                        </div>
+                                        <div class="stat-box">
+                                            <h4>24/7</h4>
+                                            <p>Recommends</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Enhanced Movie Details Modal -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content enhanced-modal-content">
+            <span class="close-modal" id="closeDetailsModal">&times;</span>
+            <div class="modal-header-section" style="display: flex; gap: 20px; align-items: flex-end; margin-bottom: 20px;">
+                <img id="modalPoster" src="" alt="Movie Poster" style="width: 150px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.5);">
+                <div class="modal-info-section" style="flex: 1;">
+                    <h2 id="modalTitle" style="margin-bottom: 10px; font-size: 2rem;">Movie Title</h2>
+                    <p class="modal-meta" style="color: #a1a1aa; font-size: 14px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center;">
+                        <span style="background: rgba(255, 215, 0, 0.1); color: gold; padding: 4px 8px; border-radius: 6px; font-weight: bold;"><i class="fa-solid fa-star"></i> <span id="modalRating">8.0</span></span>
+                        <span id="modalYear" style="background: rgba(255,255,255,0.1); padding: 4px 8px; border-radius: 6px;">2024</span>
+                    </p>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-watch" id="modalWatchTrailerBtn" style="padding: 10px 20px; border: none; border-radius: 8px; background: #e50914; color: white; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s;">
+                            <i class="fa-solid fa-play"></i> Watch Trailer
+                        </button>
+                        <button class="btn-primary" id="modalWatchlistBtn" style="padding: 10px 20px; margin-top: 0;">
+                            <i class="fa-solid fa-plus"></i> Add to Watchlist
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-tabs" style="display: flex; gap: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px;">
+                <button class="modal-tab active" data-tab="overview">Overview</button>
+                <button class="modal-tab" data-tab="cast">Cast</button>
+                <button class="modal-tab" data-tab="reviews">Reviews</button>
+                <button class="modal-tab" data-tab="similar">Similar</button>
+            </div>
+            
+            <div class="modal-tab-content active" id="tab-overview">
+                <p id="modalOverview" style="font-size: 15px; line-height: 1.6; color: #d4d4d8;">Overview goes here...</p>
+            </div>
+            
+            <div class="modal-tab-content" id="tab-cast" style="display: none;">
+                <div class="cast-grid" id="modalCastGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 15px; text-align: center;">
+                    <!-- Cast injected here -->
+                </div>
+            </div>
+            
+            <div class="modal-tab-content" id="tab-reviews" style="display: none;">
+                <div class="reviews-list" id="modalReviewsList" style="display: flex; flex-direction: column; gap: 15px;">
+                    <!-- Reviews injected here -->
+                </div>
+            </div>
+            
+            <div class="modal-tab-content" id="tab-similar" style="display: none;">
+                <div class="similar-movies-row" id="modalSimilarGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                    <!-- Similar movies injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Login + Signup) -->
+    <div id="authModal" class="modal">
+        <div class="modal-content auth-modal-content">
+            <span class="close-modal" id="closeAuthModal">&times;</span>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="loginTab">Login</button>
+                <button class="auth-tab" id="signupTab">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form">
+                <h2>Welcome Back 👋</h2>
+                <p class="auth-subtitle">Login to access your watchlist & recommendations</p>
+                <input type="text" id="loginUsername" placeholder="Username" class="simple-input" required>
+                <input type="password" id="loginPassword" placeholder="Password" class="simple-input" required>
+                <p id="loginError" class="auth-error"></p>
+                <button type="submit" class="btn-primary auth-submit-btn"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signupForm" class="auth-form" style="display:none;">
+                <h2>Create Account 🎬</h2>
+                <p class="auth-subtitle">Join MovieRecs to get personalized recommendations</p>
+                <input type="text" id="signupUsername" placeholder="Choose a Username" class="simple-input" required>
+                <input type="password" id="signupPassword" placeholder="Choose a Password" class="simple-input" required>
+                <p id="signupError" class="auth-error"></p>
+                <button type="submit" class="btn-primary auth-submit-btn"><i class="fa-solid fa-user-plus"></i> Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="videoModal" class="modal">
+        <div class="modal-content video-modal-content" style="padding: 0; background: transparent; border: none; max-width: 800px; width: 90%; display: flex; flex-direction: column;">
+            <span class="close-modal" id="closeVideoModal" style="top: -40px; right: 0; color: white; font-size: 35px;">&times;</span>
+            <div class="video-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); background: #000; width: 100%;">
+                <iframe id="videoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+            </div>
+            <a id="fallbackYoutubeLink" href="#" target="_blank" style="margin-top: 15px; color: white; background: #ef4444; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; justify-content: center; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto;">
+                <i class="fa-brands fa-youtube"></i> Video not playing? Watch on YouTube
+            </a>
+        </div>
+    </div>
+
+    <!-- Voice Search Listening Overlay -->
+    <div id="voiceListeningOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center; flex-direction: column;">
+        <div class="voice-pulse-ring">
+            <i class="fa-solid fa-microphone" style="font-size: 40px; color: white; position: relative; z-index: 2;"></i>
+        </div>
+        <h2 style="color: white; margin-top: 30px; font-weight: 400;">Listening...</h2>
+        <p id="voiceLiveText" style="color: #a855f7; font-size: 1.2rem; margin-top: 10px; height: 30px;"></p>
+    </div>
+
+    <!-- AI Chatbot UI -->
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="chatbot-avatar">🤖</div>
+                <div>
+                    <h3 style="margin:0; font-size: 15px; color: white;">Ask Movie AI</h3>
+                    <p style="margin:0; font-size: 11px; color: #10b981;">Online</p>
+                </div>
+            </div>
+            <button id="closeChatbot" style="background: none; border: none; color: white; cursor: pointer; font-size: 20px;">&times;</button>
+        </div>
+        <div class="chatbot-body" id="chatbotBody">
+            <div class="chat-message bot-message">
+                Hello! I am your AI movie assistant. Ask me for recommendations like "emotional sci-fi movies".
+            </div>
+        </div>
+        <div class="chatbot-footer">
+            <form id="chatForm" style="display: flex; gap: 10px; width: 100%;">
+                <input type="text" id="chatInput" placeholder="Type a message..." required autocomplete="off" style="flex: 1; padding: 10px 15px; border-radius: 20px; border: none; background: rgba(255,255,255,0.1); color: white; outline: none;">
+                <button type="submit" style="background: var(--accent-pink); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <button id="chatbotToggleBtn" class="chatbot-toggle-btn">
+        <i class="fa-solid fa-robot"></i>
+    </button>
+
+    <!-- Premium Features -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <script>
+        window.IS_LOGGED_IN = {{ 'true' if user.is_authenticated else 'false' }};
+        window.CURRENT_USER  = {{ user.username | tojson | safe if user.is_authenticated else '"Guest"' }};
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=9.0"></script>
+</body>
+</html>
